@@ -270,8 +270,14 @@ function showCatalog(candidate) {
   document.getElementById("catalogTitle").textContent = candidate.title || candidate.imdbId;
   document.getElementById("catalogMeta").textContent = `${candidate.mediaType === "series" ? "Serie" : "Película"} · ${candidate.imdbId}`;
   const poster = document.getElementById("catalogPoster");
-  poster.src = candidate.poster || "";
-  poster.addEventListener("error", () => poster.remove(), { once: true });
+  const fallbackPoster = chrome.runtime.getURL("assets/icon-192.png");
+  poster.classList.toggle("is-fallback", !candidate.poster);
+  poster.src = candidate.poster || fallbackPoster;
+  poster.onerror = () => {
+    poster.onerror = null;
+    poster.classList.add("is-fallback");
+    poster.src = fallbackPoster;
+  };
 }
 
 async function initCatalogPlayback() {

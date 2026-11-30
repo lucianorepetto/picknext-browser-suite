@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmLQmRKMqA4MDfJ9qUj4Wrt/YHBM/ag/atz6Z4RNyoPHfAW0pTaoK7I2iu/Eq3JYXZjYI1PBJIuA5SZXR+PhBSESKngFvDFJoufBukBAK+ecqVO6wboaCXS90HnKGd5PrCVYhnO6BwetXsR05aP+viujCuXkjOwhNPZ3bfQR5zcBBHe5jTRBJSpDHBOWN7BszBV4yJluLGjG5rJcEgkjVMx7yMdTN/zlmdJq16INCpkjYJCjC0Ao4vuizSpUG6JyR3E3OllXUnZPVLYmFJjJphdQks8muv/K//zFU0qjWjtWojflKt6h71C4eQvvKoAXtOk3RoSfgcuJOWCQjJxHJRQIDAQAB",
+  "name": "AstraBlock",
+  "short_name": "AstraBlock",
+  "version": "2.0.0",
+  "description": "Bloqueo de anuncios, rastreadores y ventanas invasivas sin interferir con videos, audios ni controles.",
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "AstraBlock",
+    "default_popup": "popup.html"
+  },
+  "externally_connectable": {
+    "ids": ["affajpgccimlopeoiejjcghdoldnlmao"]
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ad_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ]
+}

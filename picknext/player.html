@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PickNext</title>
+    <link rel="stylesheet" href="player.css">
+  </head>
+  <body>
+    <main>
+      <header id="media-info" class="media-info">
+        <img id="info-backdrop" class="info-backdrop" alt="" hidden>
+        <div class="info-shade"></div>
+        <div class="brand-row"><img class="brand-logo" src="assets/picknext-logo.webp" alt="PickNext"><p id="meta" class="source-meta"></p></div>
+        <div class="info-layout">
+          <img id="info-poster" class="info-poster" alt="" hidden>
+          <div class="info-copy">
+            <span id="info-type" class="info-type"></span>
+            <h1 id="title">Contenido multimedia</h1>
+            <div id="info-facts" class="info-facts"></div>
+            <p id="info-description" class="info-description" hidden></p>
+            <p id="info-credits" class="info-credits" hidden></p>
+            <div id="info-genres" class="info-genres"></div>
+            <div id="catalog-links" class="catalog-links">
+              <button id="hero-play" class="hero-play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"></path></svg><span>Reproducir</span></button>
+              <button id="open-imdb" type="button" hidden>Ver en IMDb</button>
+              <button id="open-tmdb" type="button" hidden>Ver en TMDB</button>
+              <button id="open-justwatch" type="button" hidden>Ver en JustWatch</button>
+              <button id="remove-continue" class="remove-continue" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"></path></svg><span>Quitar de Continuar viendo</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <label class="ui-language"><span id="ui-language-label">Idioma</span><select id="ui-language"><option value="es-MX">ES</option><option value="en-US">EN</option><option value="pt-BR">PT</option></select></label>
+          <div class="cast-control">
+            <button id="cast" class="cast-trigger" type="button" title="Transmitir" aria-label="Transmitir" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.1A5 5 0 0 1 7.9 22"></path><path d="M2 12.05A9 9 0 0 1 11.95 22"></path><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"></path><circle cx="2" cy="22" r="1"></circle></svg></button>
+            <div id="cast-popover" class="cast-popover" hidden>
+              <div class="cast-popover-head"><div><strong id="cast-popover-title">Transmitir</strong><span id="cast-popover-subtitle">Elegí una pantalla</span></div><button id="retry-cast" class="retry-cast" type="button" title="Buscar nuevamente" aria-label="Buscar nuevamente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg></button></div>
+              <div id="cast-status" class="cast-status"></div>
+              <div id="cast-devices" class="cast-devices"></div>
+              <label id="cast-volume-control" class="cast-volume-control" hidden><span>Volumen de la TV</span><input id="cast-volume" type="range" min="0" max="100" step="1" value="50"><output id="cast-volume-value">50%</output></label>
+              <button id="stop-cast" class="stop-cast" type="button" hidden>Detener transmisión</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section id="where-to-watch" class="where-to-watch">
+        <div class="where-heading"><div><span id="where-eyebrow">JUSTWATCH · ARGENTINA</span><h2 id="where-title">Dónde ver</h2></div><button id="where-open" type="button">Abrir JustWatch</button></div>
+        <div id="where-offers" class="where-offers"><p id="where-status">Buscando disponibilidad…</p></div>
+      </section>
+      <section id="stage"></section>
+      <section id="playback-options" class="playback-options" hidden>
+        <label id="language-control" hidden><span id="audio-label">Audio</span><select id="language"></select></label>
+        <label id="subtitle-control" hidden><span id="subtitle-label">CC / Subtítulos</span><select id="subtitles"><option value="off">Desactivados</option></select></label>
+      </section>
+      <footer><span id="saved">Progreso local activado</span><button id="restart" type="button">Empezar de nuevo</button></footer>
+      <section id="similar" class="similar" hidden>
+        <div class="section-heading"><div><span id="similar-eyebrow">PARA SEGUIR VIENDO</span><h2 id="similar-title">También te puede gustar</h2></div></div>
+        <div id="similar-list" class="similar-list"></div>
+      </section>
+    </main>
+    <script src="cast-bridge/node_modules/hls.js/dist/hls.min.js"></script>
+    <script src="player.js"></script>
+  </body>
+</html>

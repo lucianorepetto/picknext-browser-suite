@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PickNext</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header><div class="brand"><img src="assets/picknext-logo.webp" alt="PickNext"><p>Todo lo que ves, en un solo lugar</p></div><button id="openLibrary" class="library" type="button">Abrir PickNext</button></header>
+      <section id="catalogSection" class="catalog-play hidden">
+        <img id="catalogPoster" alt="">
+        <div><span>DISPONIBLE EN PICKNEXT</span><strong id="catalogTitle"></strong><small id="catalogMeta"></small></div>
+        <button id="catalogPlay" type="button"><i>▶</i> Reproducir</button>
+      </section>
+      <section id="titleLinks" class="title-links hidden">
+        <div><span>FICHA DETECTADA</span><strong id="titleLinksName"></strong></div>
+        <nav><button id="openImdb" type="button">IMDb</button><button id="openTmdb" type="button">TMDB</button></nav>
+      </section>
+      <section id="nowPlaying" class="now-playing hidden">
+        <div class="section-head"><div><span>Reproduciendo</span><h2>Ahora</h2></div></div>
+        <div id="mediaList" aria-live="polite"></div>
+      </section>
+      <section id="continueSection" class="shelf-section hidden">
+        <div class="section-head"><div><span>Retoma al instante</span><h2>Continuar viendo</h2></div><button class="see-all" type="button">Ver más</button></div>
+        <div id="continueList" class="shelf posters"></div>
+      </section>
+      <section id="watchlistSection" class="shelf-section hidden">
+        <div class="section-head"><div><span>Para después</span><h2>Mi lista</h2></div><button class="see-all" type="button">Ver más</button></div>
+        <div id="watchlist" class="shelf posters"></div>
+      </section>
+      <section id="reminderSection" class="shelf-section hidden">
+        <div class="section-head"><div><span>Próximamente</span><h2>Quiero mirarlo</h2></div><button class="see-all" type="button">Ver más</button></div>
+        <div id="reminderList" class="shelf posters"></div>
+      </section>
+      <section id="notificationSection" class="notification-section hidden"><div class="section-head"><div><span>Historial</span><h2>Avisos recientes</h2></div></div><div id="notificationList"></div></section>
+      <div id="empty" class="empty"><strong>Tu espacio está listo</strong><span>Reproduce o guarda un título y PickNext lo organizará aquí.</span></div>
+      <section class="adblock-card" aria-labelledby="adblockTitle">
+        <div class="adblock-icon" aria-hidden="true"><span>AB</span></div>
+        <div class="adblock-copy"><strong id="adblockTitle">Proteger este sitio</strong><span id="adblockSite">Detectando página actual…</span><em id="adblockStatus">Comprobando AstraBlock…</em></div>
+        <label class="switch" title="Proteger o permitir este sitio"><input id="adblockToggle" type="checkbox"><i></i></label>
+      </section>
+      <footer>Progreso y listas guardados localmente por título e IMDb.</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

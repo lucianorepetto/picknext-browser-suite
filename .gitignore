@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+*.log
+.playwright-cli/
+**/.runtime/
+**/node_modules/
+**/native-host/bin/
+**/native-host/obj/
+**/com.cineshield.castbridge.json
+

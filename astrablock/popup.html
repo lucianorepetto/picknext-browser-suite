@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AstraBlock</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header class="brand">
+        <div class="mark" aria-hidden="true"><span></span></div>
+        <div>
+          <h1>Astra<b>Block</b></h1>
+          <p id="statusText">Protección activa</p>
+        </div>
+        <label class="master" title="Activar o pausar AstraBlock">
+          <input id="enabled" type="checkbox">
+          <span></span>
+        </label>
+      </header>
+
+      <section class="hero">
+        <div>
+          <strong id="totalBlocked">0</strong>
+          <span>bloqueos totales</span>
+        </div>
+        <div class="site-state">
+          <i id="siteDot"></i>
+          <span id="siteLabel">Sitio protegido</span>
+        </div>
+      </section>
+
+      <section class="breakdown" aria-label="Detalle de bloqueos">
+        <div><strong id="networkBlocked">0</strong><span>Red</span></div>
+        <div><strong id="popupBlocked">0</strong><span>Ventanas</span></div>
+        <div><strong id="cosmeticBlocked">0</strong><span>Carteles</span></div>
+      </section>
+
+      <section class="controls">
+        <label class="row">
+          <span><strong>Ventanas invasivas</strong><small>Cierra publicidad abierta desde otra pestaña.</small></span>
+          <input id="blockPopups" type="checkbox"><i></i>
+        </label>
+        <label class="row">
+          <span><strong>Limpieza visual</strong><small>Retira carteles sin tocar video ni audio.</small></span>
+          <input id="cosmeticFiltering" type="checkbox"><i></i>
+        </label>
+        <label class="row site-row">
+          <span><strong>Proteger este sitio</strong><small id="currentHost">Página actual</small></span>
+          <input id="siteProtection" type="checkbox"><i></i>
+        </label>
+      </section>
+
+      <footer>
+        <span>Los recursos multimedia nunca se bloquean.</span>
+        <button id="resetStats" type="button">Reiniciar conteo</button>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

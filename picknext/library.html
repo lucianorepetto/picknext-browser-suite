@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mi biblioteca · PickNext</title>
+    <link rel="stylesheet" href="library.css">
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="assets/picknext-logo.webp" alt="PickNext"><h1>Mi biblioteca</h1></div>
+      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar una película o serie"></label>
+    </header>
+    <main>
+      <section id="continueSection" class="continue-section">
+        <div class="section-title"><div><span>Tu actividad</span><h2>Continuar viendo</h2></div></div>
+        <div id="continueList" class="continue-list"></div>
+      </section>
+      <section id="remindersSection" class="continue-section hidden">
+        <div class="section-title favorites-title"><div><span>Estrenos y disponibilidad</span><h2>Quiero mirarlo</h2></div></div>
+        <div id="reminders" class="reminder-grid"></div>
+      </section>
+      <section id="notificationsSection" class="continue-section hidden">
+        <div class="section-title favorites-title"><div><span>Registro</span><h2>Avisos de disponibilidad</h2></div></div>
+        <div id="notifications" class="library-notices"></div>
+      </section>
+      <div class="section-title favorites-title"><div><span>Para ver después</span><h2>Mi lista</h2></div></div>
+      <section id="favorites" class="grid" aria-live="polite"></section>
+      <section id="empty" class="empty">
+        <div>☆</div>
+        <h2>Tu biblioteca está lista</h2>
+        <p>Guarda una película desde la extensión y aparecerá aquí con su ficha completa.</p>
+      </section>
+    </main>
+    <template id="cardTemplate">
+      <article class="card">
+        <div class="art"><img alt=""><div class="shade"></div><span class="rating"></span></div>
+        <div class="body">
+          <div class="eyebrow"></div>
+          <h2></h2>
+          <p class="description"></p>
+          <div class="credits"></div>
+          <details class="sources"><summary>Páginas disponibles <b></b></summary><div class="source-list"></div></details>
+          <div class="actions">
+            <button class="watch primary" type="button">Ver en PickNext</button>
+            <button class="source" type="button">Ver página</button>
+            <button class="remove" type="button" aria-label="Quitar de favoritos">Quitar</button>
+          </div>
+        </div>
+      </article>
+    </template>
+    <template id="continueTemplate">
+      <article class="continue-card">
+        <img alt="">
+        <div class="continue-copy">
+          <span class="episode"></span>
+          <h3></h3>
+          <p class="location"></p>
+          <div class="watch-progress"><i></i></div>
+          <small class="time"></small>
+        </div>
+        <button class="continue primary" type="button">Continuar</button>
+      </article>
+    </template>
+    <script src="library.js"></script>
+  </body>
+</html>

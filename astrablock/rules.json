@@ -1,0 +1,14 @@
+[
+  { "id": 1, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com"], "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 2, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["popads.net", "popcash.net", "propellerads.com", "adsterra.com", "onclicka.com"], "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 3, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["exoclick.com", "exosrv.com", "trafficjunky.net", "juicyads.com", "hilltopads.net"], "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 4, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["clickadu.com", "clickadilla.com", "adcash.com", "ad-maven.com", "adnxs.com"], "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 5, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["taboola.com", "outbrain.com", "revcontent.com", "mgid.com"], "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 6, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["scorecardresearch.com", "quantserve.com", "hotjar.com", "mouseflow.com", "clarity.ms"], "resourceTypes": ["script", "xmlhttprequest", "ping"] } },
+  { "id": 7, "priority": 10, "action": { "type": "block" }, "condition": { "requestDomains": ["segment.io", "mixpanel.com", "amplitude.com", "fullstory.com"], "resourceTypes": ["script", "xmlhttprequest", "ping"] } },
+  { "id": 8, "priority": 10, "action": { "type": "block" }, "condition": { "regexFilter": "^https?://([^/]+\\.)?(popads|popcash|propellerads|adsterra|onclicka|exoclick|trafficjunky|juicyads|hilltopads|clickadu)\\.", "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest", "ping"] } },
+  { "id": 9, "priority": 5, "action": { "type": "block" }, "condition": { "urlFilter": "*/pagead/*", "resourceTypes": ["script", "image", "sub_frame", "xmlhttprequest"] } },
+  { "id": 10, "priority": 5, "action": { "type": "block" }, "condition": { "urlFilter": "*/adsbygoogle.*", "resourceTypes": ["script"] } },
+  { "id": 11, "priority": 5, "action": { "type": "block" }, "condition": { "urlFilter": "*/popunder/*", "resourceTypes": ["script", "sub_frame"] } },
+  { "id": 12, "priority": 5, "action": { "type": "block" }, "condition": { "urlFilter": "*/interstitial/*", "resourceTypes": ["script", "sub_frame"] } }
+]

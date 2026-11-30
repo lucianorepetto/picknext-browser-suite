@@ -14,7 +14,7 @@ const bridge = await readFile(resolve(root, "cast-bridge", "server.mjs"), "utf8"
 
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.name, "PickNext");
-assert.equal(manifest.version, "3.1.0");
+assert.equal(manifest.version, "3.1.1");
 assert.match(background, /episodeNumber == null \? item\.imdbId\.toLowerCase\(\)/);
 assert.match(content, /Number\(rawEpisodeNumber\) > 0/);
 assert.ok(manifest.content_scripts[0].all_frames);

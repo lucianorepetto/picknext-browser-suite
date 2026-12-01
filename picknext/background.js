@@ -13,21 +13,6 @@ let nativePort = null;
 const pendingPlayerTabs = new Map();
 const playLatinCache = new Map();
 const justWatchCache = new Map();
-const releaseCalendarCache = new Map();
-
-const RELEASE_COUNTRIES = {
-  AR: { locale: "es-AR", justWatch: "ar/proximamente", name: "Argentina" },
-  MX: { locale: "es-MX", justWatch: "mx/proximamente", name: "México" },
-  ES: { locale: "es-ES", justWatch: "es/proximamente", name: "España" },
-  CL: { locale: "es-CL", justWatch: "cl/proximamente", name: "Chile" },
-  CO: { locale: "es-CO", justWatch: "co/proximamente", name: "Colombia" },
-  UY: { locale: "es-UY", justWatch: "uy/proximamente", name: "Uruguay" },
-  BR: { locale: "pt-BR", justWatch: "br/lancamentos", name: "Brasil" },
-  US: { locale: "en-US", justWatch: "us/upcoming", name: "Estados Unidos" },
-  GB: { locale: "en-GB", justWatch: "uk/upcoming", name: "Reino Unido" },
-  CA: { locale: "en-CA", justWatch: "ca/upcoming", name: "Canadá" },
-  AU: { locale: "en-AU", justWatch: "au/upcoming", name: "Australia" }
-};
 
 function normalizeSubtitleTracks(value) {
   return [].concat(value || []).map((track) => ({
@@ -731,79 +716,6 @@ async function scrapeImdb(imdbId) {
   }
 }
 
-async function releaseCalendar(countryCode = "AR", force = false) {
-  const country = RELEASE_COUNTRIES[String(countryCode || "AR").toUpperCase()] || RELEASE_COUNTRIES.AR;
-  const code = Object.entries(RELEASE_COUNTRIES).find(([, value]) => value === country)?.[0] || "AR";
-  const cached = releaseCalendarCache.get(code);
-  if (!force && cached && Date.now() - cached.checkedAt < 6 * 60 * 60 * 1000) return cached;
-  const justWatchUrl = `https://www.justwatch.com/${country.justWatch}`;
-  const response = await fetch(justWatchUrl, {
-    headers: { "Accept-Language": `${country.locale},${country.locale.slice(0, 2)};q=0.9`, "User-Agent": "Mozilla/5.0" },
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!response.ok) throw new Error("No se pudo cargar el calendario de estrenos");
-  const html = await response.text();
-  const found = [];
-  const seen = new Set();
-  const pattern = /<div\s+class=["'][^"']*title-list-grid__item[^"']*["'][^>]*data-title=["']([^"']+)["'][\s\S]*?<a[^>]+href=["']([^"']+)["'][\s\S]*?<img[^>]+src=["']([^"']+)["']/gi;
-  for (const match of html.matchAll(pattern)) {
-    const posterTitle = match[0].match(/<img[^>]+alt=["']([^"']+)["']/i)?.[1] || "";
-    const title = decodeEntities(posterTitle || match[1]).trim();
-    const href = decodeEntities(match[2]);
-    if (!title || !href || seen.has(href)) continue;
-    seen.add(href);
-    found.push({
-      title,
-      justWatchUrl: new URL(href, "https://www.justwatch.com").href,
-      poster: decodeEntities(match[3]),
-      mediaType: /\/(?:serie|tv-show|show)\//i.test(href) ? "series" : "movie"
-    });
-    if (found.length >= 18) break;
-  }
-  // Resolve every IMDb identity in parallel. Fetching the full IMDb page for
-  // every card made the extension wait for dozens of sequential network calls.
-  // JustWatch already supplies the country-specific upcoming list and artwork;
-  // the lightweight IMDb suggestion endpoint is enough to deduplicate titles
-  // and build direct IMDb/TMDB links without blocking the calendar.
-  const resolvedItems = await Promise.all(found.map(async (item) => {
-    const match = (await resolveImdbTitle(item.title))[0] || null;
-    return {
-      ...item,
-      imdbId: match?.imdbId || "",
-      mediaType: match?.mediaType || item.mediaType,
-      title: item.title,
-      description: "",
-      genres: [],
-      year: "",
-      releaseDate: "",
-      imdbUrl: match?.imdbId ? `https://www.imdb.com/title/${match.imdbId}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(item.title)}`,
-      tmdbUrl: `https://www.themoviedb.org/search?query=${encodeURIComponent(item.title)}&language=${country.locale}`
-    };
-  }));
-  const identities = new Set();
-  const items = resolvedItems.filter((item) => {
-    const identity = item.title.toLocaleLowerCase(country.locale).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (identities.has(identity)) return false;
-    identities.add(identity);
-    return true;
-  });
-  items.sort((a, b) => (a.releaseDate || "9999").localeCompare(b.releaseDate || "9999") || a.title.localeCompare(b.title));
-  const result = {
-    ok: true,
-    country: code,
-    countryName: country.name,
-    checkedAt: Date.now(),
-    items,
-    sources: {
-      imdb: `https://www.imdb.com/calendar/?region=${code}`,
-      tmdb: `https://www.themoviedb.org/movie/upcoming?language=${country.locale}`,
-      justWatch: justWatchUrl
-    }
-  };
-  releaseCalendarCache.set(code, result);
-  return result;
-}
-
 async function favorites() {
   return (await chrome.storage.local.get({ [FAVORITES_KEY]: {} }))[FAVORITES_KEY];
 }
@@ -862,13 +774,6 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === "get-release-calendar") {
-    releaseCalendar(message.country || "AR", message.force === true)
-      .then(sendResponse)
-      .catch((error) => sendResponse({ ok: false, items: [], error: error.message }));
-    return true;
-  }
-
   if (message.type === "check-playlatin") {
     checkPlayLatin(message.imdbId || message.catalogId, message.mediaType).then(sendResponse);
     return true;

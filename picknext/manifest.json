@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PickNext",
   "short_name": "PickNext",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Tu biblioteca y reproductor para continuar películas y series en cualquier página o pantalla.",
   "permissions": ["storage", "tabs", "nativeMessaging", "alarms", "notifications", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["<all_urls>"],

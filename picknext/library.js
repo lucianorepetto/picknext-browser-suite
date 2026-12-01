@@ -7,6 +7,77 @@ let history = [];
 let sourceCatalog = {};
 let reminders = [];
 let notificationLog = [];
+let calendarSources = {};
+
+function openUrl(url) {
+  if (url) chrome.runtime.sendMessage({ type: "open-source", url });
+}
+
+function releaseDateLabel(value) {
+  if (!value) return "Próximamente";
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? "Próximamente" : new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+function renderCalendarSources(sources = {}) {
+  calendarSources = sources;
+  const names = { imdb: "IMDb Estrenos", tmdb: "TMDB Próximamente", justWatch: "JustWatch" };
+  document.getElementById("calendarSources").replaceChildren(...Object.entries(names).map(([key, label]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.source = key;
+    button.textContent = label;
+    button.disabled = !sources[key];
+    button.addEventListener("click", () => openUrl(sources[key]));
+    return button;
+  }));
+}
+
+function renderReleaseCalendar(items = []) {
+  const reminderIds = new Set(reminders.map((item) => item.imdbId));
+  document.getElementById("releaseCalendar").replaceChildren(...items.map((item) => {
+    const card = document.createElement("article"); card.className = "release-card";
+    const image = document.createElement("img"); image.src = item.poster || "assets/picknext-icon.webp"; image.alt = item.title || ""; image.referrerPolicy = "no-referrer";
+    const date = document.createElement("span"); date.className = "release-date"; date.textContent = releaseDateLabel(item.releaseDate);
+    const copy = document.createElement("div"); copy.className = "release-copy";
+    const kind = document.createElement("span"); kind.textContent = item.mediaType === "series" ? "Serie" : "Película";
+    const title = document.createElement("h3"); title.textContent = item.title;
+    const actions = document.createElement("div"); actions.className = "release-actions";
+    const notify = document.createElement("button"); notify.type = "button"; notify.className = "notify";
+    notify.textContent = reminderIds.has(item.imdbId) ? "Aviso activo" : "Avisarme";
+    notify.disabled = !item.imdbId || reminderIds.has(item.imdbId);
+    notify.addEventListener("click", async () => {
+      notify.disabled = true; notify.textContent = "Guardando…";
+      const result = await chrome.runtime.sendMessage({
+        type: "add-reminder",
+        media: { ...item, reminderType: item.releaseDate ? "release" : "availability", pageUrl: item.justWatchUrl }
+      }).catch(() => null);
+      notify.textContent = result?.ok ? "Aviso activo" : "Reintentar";
+      notify.disabled = result?.ok === true;
+    });
+    const links = document.createElement("div"); links.className = "release-links";
+    for (const [label, className, url] of [["IMDb", "imdb", item.imdbUrl], ["TMDB", "tmdb", item.tmdbUrl], ["JW", "jw", item.justWatchUrl]]) {
+      const button = document.createElement("button"); button.type = "button"; button.className = className; button.textContent = label; button.title = label === "JW" ? "Ver en JustWatch" : `Ver en ${label}`; button.addEventListener("click", () => openUrl(url)); links.append(button);
+    }
+    actions.append(notify, links); copy.append(kind, title, actions); card.append(image, date, copy); return card;
+  }));
+}
+
+async function loadReleaseCalendar(force = false) {
+  const country = document.getElementById("releaseCountry").value;
+  document.getElementById("calendarStatus").textContent = "Buscando próximos estrenos…";
+  document.getElementById("releaseCalendar").replaceChildren();
+  const result = await chrome.runtime.sendMessage({ type: "get-release-calendar", country, force }).catch(() => null);
+  if (!result?.ok) {
+    document.getElementById("calendarStatus").textContent = result?.error || "No se pudo cargar el calendario.";
+    return;
+  }
+  document.getElementById("calendarStatus").textContent = result.items.length
+    ? `${result.items.length} próximos lanzamientos en ${result.countryName}`
+    : `No encontramos próximos lanzamientos para ${result.countryName}.`;
+  renderCalendarSources(result.sources);
+  renderReleaseCalendar(result.items);
+}
 
 function textList(value) {
   if (!value) return [];
@@ -147,7 +218,15 @@ document.getElementById("search").addEventListener("input", (event) => {
     .filter(Boolean).join(" ").toLowerCase().includes(query)));
 });
 
+document.getElementById("releaseCountry").addEventListener("change", async (event) => {
+  await chrome.storage.local.set({ releaseCountry: event.target.value });
+  loadReleaseCalendar();
+});
+document.getElementById("refreshCalendar").addEventListener("click", () => loadReleaseCalendar(true));
+
 (async () => {
+  const preference = await chrome.storage.local.get({ releaseCountry: "AR" });
+  document.getElementById("releaseCountry").value = preference.releaseCountry;
   [items, history, sourceCatalog, reminders, notificationLog] = await Promise.all([
     chrome.runtime.sendMessage({ type: "get-favorites" }),
     chrome.runtime.sendMessage({ type: "get-history" }),
@@ -159,4 +238,6 @@ document.getElementById("search").addEventListener("input", (event) => {
   renderHistory(history);
   renderReminders(reminders);
   renderNotificationLog(notificationLog);
+  await loadReleaseCalendar();
+  if (location.hash === "#calendar") document.getElementById("calendar").scrollIntoView({ behavior: "smooth", block: "start" });
 })();

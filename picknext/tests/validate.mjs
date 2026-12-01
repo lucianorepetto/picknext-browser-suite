@@ -14,7 +14,7 @@ const bridge = await readFile(resolve(root, "cast-bridge", "server.mjs"), "utf8"
 
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.name, "PickNext");
-assert.equal(manifest.version, "3.2.0");
+assert.equal(manifest.version, "3.3.0");
 assert.match(background, /episodeNumber == null \? item\.imdbId\.toLowerCase\(\)/);
 assert.match(content, /Number\(rawEpisodeNumber\) > 0/);
 assert.ok(manifest.content_scripts[0].all_frames);
@@ -45,6 +45,9 @@ assert.match(player, /remove-continue/);
 assert.match(player, /hero-play/);
 assert.match(background, /remove-progress/);
 assert.match(background, /justWatchAvailability/);
+assert.match(background, /get-release-calendar/);
+assert.match(background, /RELEASE_COUNTRIES/);
+assert.match(background, /title-list-grid__item/);
 assert.match(background, /get-where-to-watch/);
 assert.match(player, /where-to-watch/);
 assert.match(player, /watchOfferCard/);
@@ -95,6 +98,8 @@ assert.ok(manifest.permissions.includes("alarms"));
 assert.ok(manifest.permissions.includes("notifications"));
 assert.match(background, /checkReminders/);
 assert.match(content, /picknext-reminder-button/);
+assert.match(content, /video\\\/vi\\d\+/);
+assert.match(content, /fallback \? \{ \.\.\.fallback, available: false \}/);
 assert.match(content, /Agregar a Mi lista/);
 assert.match(content, /remove-favorite/);
 assert.ok(manifest.permissions.includes("declarativeNetRequestWithHostAccess"));
@@ -133,6 +138,8 @@ assert.match(library, /get-favorites/);
 assert.match(library, /get-history/);
 assert.match(library, /get-source-catalog/);
 assert.match(library, /open-player/);
+assert.match(library, /loadReleaseCalendar/);
+assert.match(library, /releaseCountry/);
 
 const episodePattern = /(?:s|t|temporada|season)\s*0?(\d{1,2})\s*(?:e|x|episodio|episode)\s*0?(\d{1,3})/i;
 assert.deepEqual("T2E7".match(episodePattern)?.slice(1), ["2", "7"]);

@@ -679,6 +679,10 @@
   }
 
   function title() {
+    const linkedTitle = host === "imdb.com"
+      ? document.querySelector('a[href*="/title/tt"] h3, a[href*="/title/tt"] [data-testid*="title"], [data-testid*="video"] a[href*="/title/tt"]')?.textContent?.trim()
+      : "";
+    if (linkedTitle) return linkedTitle.replace(/\s*\(\d{4}\)\s*$/, "").trim();
     return document.querySelector("h1")?.textContent?.trim()
       || document.querySelector('meta[property="og:title"]')?.content?.replace(/\s*[-|].*$/, "").trim()
       || document.title.replace(/\s*[-|].*$/, "").trim();
@@ -729,6 +733,7 @@
     if (!contexts.length) return null;
     if (!candidatePromise) {
       candidatePromise = (async () => {
+        let fallback = contexts[0] || null;
         for (const current of contexts) {
           const result = await chrome.runtime.sendMessage({ type: "check-playlatin", ...current }).catch(() => null);
           if (result?.available) return { ...current, ...result, title: current.title || result.title };
@@ -737,9 +742,11 @@
         const resolved = await chrome.runtime.sendMessage({ type: "resolve-imdb-title", title: pageTitle }).catch(() => []);
         for (const current of resolved || []) {
           const result = await chrome.runtime.sendMessage({ type: "check-playlatin", ...current }).catch(() => null);
-          if (result?.available) return { ...current, ...result, poster: document.querySelector('meta[property="og:image"]')?.content || "" };
+          const resolvedCandidate = { ...current, ...result, poster: document.querySelector('meta[property="og:image"]')?.content || "" };
+          if (!fallback) fallback = resolvedCandidate;
+          if (result?.available) return resolvedCandidate;
         }
-        return null;
+        return fallback ? { ...fallback, available: false } : null;
       })();
     }
     return candidatePromise;
@@ -777,7 +784,7 @@
     logo.src = chrome.runtime.getURL("assets/picknext-icon.webp");
     logo.alt = "";
     const label = document.createElement("b");
-    label.textContent = "Reproducir en PickNext";
+    label.textContent = candidate.available ? "Reproducir en PickNext" : "Ver en PickNext";
     playButton.append(logo, label);
     const style = document.createElement("style");
     style.textContent = `.actions{display:flex;align-items:center;gap:7px}button{display:flex;align-items:center;justify-content:center;border:1px solid #ffffff22;color:#fff;box-shadow:0 7px 22px #0007;font:650 11px Inter,system-ui,sans-serif;cursor:pointer;transition:.18s}button:hover{transform:translateY(-1px)}button:active{transform:none}button:disabled{opacity:.72;cursor:wait}.play{gap:7px;border-radius:999px;padding:6px 11px 6px 7px;background:#ff314d}.play:hover{background:#ff4962}.list{width:36px;height:36px;padding:0;border-radius:11px;background:#11141c}.list:hover{border-color:#ff536b;background:#19151d}.list.saved{border-color:#ff536b;background:#ff314d}.list svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.list.saved svg{fill:#fff;stroke:#fff}.list.saved .plus{display:none}img{display:block;width:22px;height:22px;border-radius:7px;object-fit:cover;box-shadow:0 1px 4px #0004}b{white-space:nowrap}`;
@@ -799,6 +806,10 @@
       renderListState();
     });
     playButton.addEventListener("click", async () => {
+      if (!candidate.available) {
+        await chrome.runtime.sendMessage({ type: "open-library", section: "calendar" }).catch(() => null);
+        return;
+      }
       playButton.disabled = true;
       playButton.querySelector("b").textContent = "Abriendo…";
       const result = await chrome.runtime.sendMessage({ type: "open-playlatin", ...candidate }).catch(() => null);
@@ -815,11 +826,11 @@
   }
 
   function injectReminderButton(playbackCandidate) {
-    const isTitlePage = (host === "imdb.com" && /\/title\/tt\d+/i.test(location.pathname))
+    const isTitlePage = (host === "imdb.com" && /\/(?:title\/tt\d+|video\/vi\d+)/i.test(location.pathname))
       || (host === "themoviedb.org" && /^\/(?:movie|tv)\/\d+/i.test(location.pathname))
       || (host.endsWith("justwatch.com") && /\/(?:pelicula|serie|tv-show|movie)\//i.test(location.pathname))
       || (!/^(imdb\.com|themoviedb\.org)$/.test(host) && imdbIds().length > 0);
-    const id = imdbIds()[0];
+    const id = playbackCandidate?.imdbId || imdbIds()[0];
     const date = releaseDate();
     const releaseTime = date ? new Date(`${date}T23:59:59`).getTime() : 0;
     const futureRelease = releaseTime > Date.now();

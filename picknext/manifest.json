@@ -1,9 +1,8 @@
 {
   "manifest_version": 3,
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt0NadK4MifyF68xrdsvXDbaPFZA65YEqW6xWqnKeblR9jkMP/hwqGJCY2cTr5MvstMCzdtjw5IlfWkw7fGaE9m84X+uqvZiSt+MqDY0fSoc+Q15oKQuYNe6vd6iEwjkiqPNmNBZRqlCpS+8+J+oI90botbeITmCYPH5FzcMMOtLrgTRPdlvFc+URH8bj+KirU9rgxDYDicVt+nXlp7IQZS4vf1Rt8sHwW0ywPfKl3McjRGrFViTFgdVeWPIWve2UVz0jYHDPcGlELbeh4ZOTjZutCY52oagl9U1LpCEkTHLbdWC6DthaE1xJ1SO7l8qo8wmZFecZ/OMCizI75bgBzQIDAQAB",
   "name": "PickNext",
   "short_name": "PickNext",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "Tu biblioteca y reproductor para continuar películas y series en cualquier página o pantalla.",
   "permissions": ["storage", "tabs", "nativeMessaging", "alarms", "notifications", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["<all_urls>"],

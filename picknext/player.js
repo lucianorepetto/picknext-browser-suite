@@ -24,6 +24,8 @@ let activeCast = null;
 let castAttempt = 0;
 let castProgressTimer = null;
 let selectedCastDevice = null;
+const CAST_GAIN_KEY = "picknext-cast-audio-gain";
+let castAudioGain = Math.max(100, Math.min(250, Number(localStorage.getItem(CAST_GAIN_KEY)) || 100));
 let displayTitle = title;
 let detailsRequest = 0;
 let watchRequest = 0;
@@ -45,7 +47,7 @@ const UI_TEXT = {
     latino: "Español latino", castellano: "Español castellano", viewImdb: "Ver en IMDb", viewTmdb: "Ver en TMDB", viewJustWatch: "Ver en JustWatch",
     retryCast: "Buscar nuevamente", castTimeout: "La TV no respondió.", castTitle: "Transmitir",
     chooseScreen: "Elegí una pantalla", searchingScreens: "Buscando televisores…", noScreens: "No se encontraron pantallas",
-    available: "Disponible", stopCast: "Detener transmisión", tvVolume: "Volumen de la TV",
+    available: "Disponible", stopCast: "Detener transmisión", tvVolume: "Volumen de envío",
     play: "Reproducir", removeContinue: "Quitar de Continuar viendo", removedContinue: "Quitado de Continuar viendo",
     whereToWatch: "Dónde ver", checkingWatch: "Buscando disponibilidad…", noWatchOffers: "Todavía no hay opciones disponibles en Argentina.", openJustWatch: "Abrir JustWatch", argentina: "JUSTWATCH · ARGENTINA"
   },
@@ -63,7 +65,7 @@ const UI_TEXT = {
     latino: "Latin American Spanish", castellano: "Spanish (Spain)", viewImdb: "View on IMDb", viewTmdb: "View on TMDB", viewJustWatch: "View on JustWatch",
     retryCast: "Search again", castTimeout: "The TV did not respond.", castTitle: "Cast",
     chooseScreen: "Choose a screen", searchingScreens: "Looking for screens…", noScreens: "No screens found",
-    available: "Available", stopCast: "Stop casting", tvVolume: "TV volume",
+    available: "Available", stopCast: "Stop casting", tvVolume: "Cast volume boost",
     play: "Play", removeContinue: "Remove from Continue watching", removedContinue: "Removed from Continue watching",
     whereToWatch: "Where to watch", checkingWatch: "Checking availability…", noWatchOffers: "No options are currently available in Argentina.", openJustWatch: "Open JustWatch", argentina: "JUSTWATCH · ARGENTINA"
   },
@@ -81,7 +83,7 @@ const UI_TEXT = {
     latino: "Espanhol latino", castellano: "Espanhol da Espanha", viewImdb: "Ver no IMDb", viewTmdb: "Ver no TMDB", viewJustWatch: "Ver no JustWatch",
     retryCast: "Buscar novamente", castTimeout: "A TV não respondeu.", castTitle: "Transmitir",
     chooseScreen: "Escolha uma tela", searchingScreens: "Procurando telas…", noScreens: "Nenhuma tela encontrada",
-    available: "Disponível", stopCast: "Parar transmissão", tvVolume: "Volume da TV",
+    available: "Disponível", stopCast: "Parar transmissão", tvVolume: "Volume do envio",
     play: "Reproduzir", removeContinue: "Remover de Continuar assistindo", removedContinue: "Removido de Continuar assistindo",
     whereToWatch: "Onde assistir", checkingWatch: "Buscando disponibilidade…", noWatchOffers: "Ainda não há opções disponíveis na Argentina.", openJustWatch: "Abrir JustWatch", argentina: "JUSTWATCH · ARGENTINA"
   }
@@ -517,18 +519,14 @@ function stopCast(message = "", invalidate = true) {
   button.classList.remove("active");
   button.disabled = false;
   document.getElementById("stop-cast").hidden = true;
-  document.getElementById("cast-volume-control").hidden = true;
   setCastStatus(message);
 }
 
-async function enableCastVolume() {
-  const control = document.getElementById("cast-volume-control");
+function renderCastAudioGain() {
   const slider = document.getElementById("cast-volume");
   const output = document.getElementById("cast-volume-value");
-  control.hidden = false;
-  const result = await chrome.runtime.sendMessage({ type: "cast-volume" }).catch(() => null);
-  if (Number.isFinite(Number(result?.volume))) slider.value = String(result.volume);
-  output.value = `${slider.value}%`;
+  slider.value = String(castAudioGain);
+  output.value = `${castAudioGain}%`;
 }
 
 function deviceIcon(protocol) {
@@ -609,7 +607,7 @@ async function startCast(device = selectedCastDevice) {
       const result = await withTimeout(chrome.runtime.sendMessage({
         type: "cast-source", src: source, startTime: media.currentTime, duration: media.duration, imdbId, mediaType,
         language: currentLanguage, deviceId: device.id, protocol: device.protocol, title: displayTitle || title,
-        seasonNumber, episodeNumber
+        seasonNumber, episodeNumber, audioGain: castAudioGain
       }), 25000);
       if (attempt !== castAttempt) return;
       if (!result?.ok) throw new Error(result?.error || "No se pudo iniciar PickNext Cast");
@@ -619,12 +617,12 @@ async function startCast(device = selectedCastDevice) {
       button.disabled = false;
       button.classList.add("active");
       document.getElementById("stop-cast").hidden = false;
-      enableCastVolume();
+      renderCastAudioGain();
       setCastStatus(t("playing", result.selected || device.name || "TV"));
       return;
     }
 
-    const session = await withTimeout(chrome.runtime.sendMessage({ type: "bridge-session", target: "tv" }), 10000);
+    const session = await withTimeout(chrome.runtime.sendMessage({ type: "bridge-session", target: "tv", audioGain: castAudioGain }), 10000);
     if (attempt !== castAttempt) return;
     if (!session?.ok) throw new Error(session?.error || "No se pudo iniciar PickNext Cast");
     if (!session.selected) throw new Error("No se encontró una Samsung TV en la red");
@@ -664,7 +662,7 @@ async function startCast(device = selectedCastDevice) {
         if (status.type === "ready") {
           button.classList.add("active");
           document.getElementById("stop-cast").hidden = false;
-          enableCastVolume();
+          renderCastAudioGain();
           setCastStatus(t("playing", status.device || session.selected));
           startCastProgressTracking();
         }
@@ -695,12 +693,21 @@ document.getElementById("retry-cast").addEventListener("click", (event) => {
 document.getElementById("stop-cast").addEventListener("click", () => stopCast());
 let castVolumeTimer = null;
 document.getElementById("cast-volume").addEventListener("input", (event) => {
-  document.getElementById("cast-volume-value").value = `${event.target.value}%`;
-  clearTimeout(castVolumeTimer);
-  castVolumeTimer = setTimeout(() => {
-    chrome.runtime.sendMessage({ type: "cast-volume", volume: Number(event.target.value) }).catch(() => {});
-  }, 90);
+  castAudioGain = Math.max(100, Math.min(250, Number(event.target.value) || 100));
+  localStorage.setItem(CAST_GAIN_KEY, String(castAudioGain));
+  document.getElementById("cast-volume-value").value = `${castAudioGain}%`;
 });
+document.getElementById("cast-volume").addEventListener("change", () => {
+  clearTimeout(castVolumeTimer);
+  if (!activeCast || !selectedCastDevice) return;
+  castVolumeTimer = setTimeout(async () => {
+    const progress = await chrome.runtime.sendMessage({ type: "cast-progress" }).catch(() => null);
+    if (progress?.ok && Number.isFinite(Number(progress.currentTime))) media.currentTime = Number(progress.currentTime);
+    setCastStatus(`Aplicando volumen ${castAudioGain}%…`);
+    startCast(selectedCastDevice);
+  }, 250);
+});
+renderCastAudioGain();
 document.addEventListener("pointerdown", (event) => {
   if (event.target.closest(".cast-control")) return;
   document.getElementById("cast-popover").hidden = true;

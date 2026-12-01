@@ -1129,7 +1129,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             url, startTime: message.startTime || 0, duration: message.duration || 0,
             deviceId: message.deviceId || "", protocol: message.protocol || "", title: message.title || "PickNext",
             imdbId: message.imdbId || "", mediaType: message.mediaType || "movie", language: message.language || "latino",
-            seasonNumber: message.seasonNumber || 1, episodeNumber: message.episodeNumber || 1
+            seasonNumber: message.seasonNumber || 1, episodeNumber: message.episodeNumber || 1,
+            audioGain: Math.max(100, Math.min(250, Number(message.audioGain) || 100))
           }),
           signal: AbortSignal.timeout(10000)
         });
@@ -1170,10 +1171,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "bridge-session") {
     const target = message.target === "browser" ? "browser" : "tv";
+    const audioGain = Math.max(100, Math.min(250, Number(message.audioGain) || 100));
     ensureBridge()
       .then((ready) => {
         if (!ready) throw new Error("Host nativo no disponible");
-        return fetch(`http://127.0.0.1:39877/api/session?target=${target}`);
+        return fetch(`http://127.0.0.1:39877/api/session?target=${target}&audioGain=${audioGain}`);
       })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Cast Bridge respondió ${response.status}`);

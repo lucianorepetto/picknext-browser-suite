@@ -382,28 +382,38 @@ async function prepareLive() {
   await fs.mkdir(LIVE, { recursive: true });
 }
 
-function outputArgs() {
-  return [...transcodeArgs(),
+function audioGainValue(value = 100) {
+  return Math.max(100, Math.min(250, Number(value) || 100));
+}
+
+function audioFilter(value = 100) {
+  const gain = audioGainValue(value) / 100;
+  if (gain <= 1) return "anull";
+  return `volume=${gain.toFixed(2)},alimiter=limit=0.98`;
+}
+
+function outputArgs(audioGain = 100) {
+  return [...transcodeArgs(audioGain),
     "-f", "hls", "-hls_time", "2", "-hls_list_size", "12", "-hls_delete_threshold", "4",
     "-hls_flags", "delete_segments+omit_endlist",
     "-hls_segment_filename", path.join(LIVE, "segment-%06d.ts"), path.join(LIVE, "index.m3u8")
   ];
 }
 
-function transcodeArgs() {
+function transcodeArgs(audioGain = 100) {
   return [
     "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast",
     "-profile:v", "main", "-level", "4.0", "-pix_fmt", "yuv420p", "-vf", "scale=min(1280\\,iw):-2",
     "-b:v", "5000k", "-maxrate", "6000k", "-bufsize", "12000k", "-g", "48", "-keyint_min", "48",
     "-sc_threshold", "0", "-force_key_frames", "expr:gte(t,n_forced*2)",
-    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"
+    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-af", audioFilter(audioGain)
   ];
 }
 
 function startEncoder(ws, session) {
   const args = [
     "-hide_banner", "-loglevel", "warning", "-fflags", "+genpts+nobuffer", "-i", "pipe:0",
-    ...outputArgs()
+    ...outputArgs(session.audioGain)
   ];
   const ffmpeg = spawn(ffmpegPath, args, { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
   activeEncoder = ffmpeg;
@@ -450,13 +460,13 @@ async function waitForHlsBuffer(ffmpeg, minimumSegments = 3, timeout = 30000) {
   }
 }
 
-async function prepareSource(mediaUrl, startTime = 0, duration = 0) {
+async function prepareSource(mediaUrl, startTime = 0, duration = 0, audioGain = 100) {
   await prepareLive();
   const sourceToken = randomBytes(24).toString("hex");
   proxySources.set(sourceToken, mediaUrl);
   sourceDurations.set(sourceToken, Number(duration) || 0);
   const proxyUrl = `http://127.0.0.1:${PORT}/source/${sourceToken}`;
-  directStreamConfig = { proxyUrl, sourceToken, startTime: Math.max(0, Number(startTime) || 0) };
+  directStreamConfig = { proxyUrl, sourceToken, startTime: Math.max(0, Number(startTime) || 0), audioGain: audioGainValue(audioGain) };
   const url = `http://${localIp()}:${PORT}/media/${sourceToken}.mp4`;
   const probe = await fetch(mediaUrl, {
     headers: { Referer: "https://mxdrop.to/", Origin: "https://mxdrop.to", Range: "bytes=0-0" },
@@ -471,13 +481,13 @@ async function prepareSource(mediaUrl, startTime = 0, duration = 0) {
   return { url, size, sourceToken };
 }
 
-async function startSourceCast(device, mediaUrl, startTime = 0, duration = 0) {
+async function startSourceCast(device, mediaUrl, startTime = 0, duration = 0, audioGain = 100) {
   await closeGoogleCast();
-  const { url, size } = await prepareSource(mediaUrl, startTime, duration);
+  const { url, size } = await prepareSource(mediaUrl, startTime, duration, audioGain);
   const resumeAt = Math.max(0, Number(startTime) || 0);
   activeStartTime = resumeAt;
   activeDuration = Math.max(0, Number(duration) || 0);
-  activeRemux = resumeAt > 1;
+  activeRemux = resumeAt > 1 || audioGainValue(audioGain) > 100;
   const castUrl = activeRemux ? `http://${localIp()}:${PORT}/live/stream.ts` : url;
   const contentType = activeRemux ? "video/mpeg" : "video/mp4";
   const protocolInfo = activeRemux
@@ -499,8 +509,10 @@ async function closeGoogleCast() {
   activeGoogleClient = null;
 }
 
-async function startGoogleCast(device, mediaUrl, startTime = 0, duration = 0, title = "PickNext") {
-  const { url } = await prepareSource(mediaUrl, startTime, duration);
+async function startGoogleCast(device, mediaUrl, startTime = 0, duration = 0, title = "PickNext", audioGain = 100) {
+  const prepared = await prepareSource(mediaUrl, startTime, duration, audioGain);
+  const boosted = audioGainValue(audioGain) > 100;
+  const url = boosted ? `http://${localIp()}:${PORT}/live/stream.ts` : prepared.url;
   await closeGoogleCast();
   const client = new CastClient();
   const player = await new Promise((resolve, reject) => {
@@ -516,10 +528,10 @@ async function startGoogleCast(device, mediaUrl, startTime = 0, duration = 0, ti
   await new Promise((resolve, reject) => {
     player.load({
       contentId: url,
-      contentType: "video/mp4",
+      contentType: boosted ? "video/mp2t" : "video/mp4",
       streamType: "BUFFERED",
       metadata: { type: 0, metadataType: 0, title }
-    }, { autoplay: true, currentTime: Math.max(0, Number(startTime) || 0) }, (error) => error ? reject(error) : resolve());
+    }, { autoplay: true, currentTime: boosted ? 0 : Math.max(0, Number(startTime) || 0) }, (error) => error ? reject(error) : resolve());
   });
   activeGoogleClient = client;
   activeGooglePlayer = player;
@@ -527,14 +539,14 @@ async function startGoogleCast(device, mediaUrl, startTime = 0, duration = 0, ti
   activeDevice = device;
   activeStartTime = Math.max(0, Number(startTime) || 0);
   activeDuration = Math.max(0, Number(duration) || 0);
-  activeRemux = false;
+  activeRemux = boosted;
   return { url, device: device.name, bufferSeconds: 0 };
 }
 
 async function googleCastProgress() {
   if (!activeGooglePlayer) return { currentTime: 0, duration: 0 };
   return new Promise((resolve, reject) => activeGooglePlayer.getStatus((error, status) => error ? reject(error) : resolve({
-    currentTime: Number(status?.currentTime) || 0,
+    currentTime: (activeRemux ? activeStartTime : 0) + (Number(status?.currentTime) || 0),
     duration: Number(status?.media?.duration) || 0,
     state: status?.playerState || ""
   })));
@@ -557,13 +569,15 @@ async function airPlayRequest(device, pathname, options = {}) {
   return response;
 }
 
-async function startAirPlay(device, mediaUrl, startTime = 0, duration = 0) {
-  const { url } = await prepareSource(mediaUrl, startTime, duration);
+async function startAirPlay(device, mediaUrl, startTime = 0, duration = 0, audioGain = 100) {
+  const prepared = await prepareSource(mediaUrl, startTime, duration, audioGain);
+  const boosted = audioGainValue(audioGain) > 100;
+  const url = boosted ? `http://${localIp()}:${PORT}/live/stream.ts` : prepared.url;
   await closeGoogleCast();
   activeAirPlaySession = randomBytes(16).toString("hex");
   const total = Math.max(0, Number(duration) || 0);
   const resumeAt = Math.max(0, Number(startTime) || 0);
-  const position = total > 0 ? Math.min(0.999, resumeAt / total) : 0;
+  const position = boosted ? 0 : (total > 0 ? Math.min(0.999, resumeAt / total) : 0);
   await airPlayRequest(device, "/play", {
     method: "POST",
     headers: { "Content-Type": "text/parameters" },
@@ -573,7 +587,7 @@ async function startAirPlay(device, mediaUrl, startTime = 0, duration = 0) {
   activeDevice = device;
   activeStartTime = resumeAt;
   activeDuration = total;
-  activeRemux = false;
+  activeRemux = boosted;
   return { url, device: device.name, bufferSeconds: 0, startTime: resumeAt };
 }
 
@@ -582,7 +596,7 @@ async function airPlayProgress() {
   const response = await airPlayRequest(activeDevice, "/scrub", { method: "GET" });
   const value = await response.text();
   return {
-    currentTime: Number(value.match(/position:\s*([\d.]+)/i)?.[1]) || 0,
+    currentTime: (activeRemux ? activeStartTime : 0) + (Number(value.match(/position:\s*([\d.]+)/i)?.[1]) || 0),
     duration: Number(value.match(/duration:\s*([\d.]+)/i)?.[1]) || activeDuration,
     state: "PLAYING"
   };
@@ -606,7 +620,7 @@ const server = http.createServer(async (req, res) => {
     if (!isLoopback(req.socket.remoteAddress)) return res.writeHead(403).end();
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({
-      ok: true, version: "2.1.0", ip: localIp(), port: PORT, lastEncoderError, lastMediaRequest,
+      ok: true, version: "2.2.0", ip: localIp(), port: PORT, lastEncoderError, lastMediaRequest,
       activeProtocol, activeDevice: activeDevice ? { id: activeDevice.id, name: activeDevice.name, protocol: activeDevice.protocol } : null,
       startTime: activeStartTime, duration: activeDuration
     }));
@@ -668,9 +682,9 @@ const server = http.createServer(async (req, res) => {
       if (!device) device = dlnaDevice((await discover())[0]);
       if (!device) throw new Error("No se encontró una TV en la red");
       const startForDevice = (sourceUrl) => {
-        if (device.protocol === "googlecast") return startGoogleCast(device, sourceUrl, body.startTime, body.duration, body.title || "PickNext");
-        if (device.protocol === "airplay") return startAirPlay(device, sourceUrl, body.startTime, body.duration);
-        return startSourceCast(device, sourceUrl, body.startTime, body.duration);
+        if (device.protocol === "googlecast") return startGoogleCast(device, sourceUrl, body.startTime, body.duration, body.title || "PickNext", body.audioGain);
+        if (device.protocol === "airplay") return startAirPlay(device, sourceUrl, body.startTime, body.duration, body.audioGain);
+        return startSourceCast(device, sourceUrl, body.startTime, body.duration, body.audioGain);
       };
       let result;
       try {
@@ -721,9 +735,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/api/session") {
     if (!isLoopback(req.socket.remoteAddress)) return res.writeHead(403).end();
     const target = url.searchParams.get("target") || "tv";
+    const audioGain = audioGainValue(url.searchParams.get("audioGain"));
     const devices = target === "tv" ? await discover() : [];
     const token = randomBytes(24).toString("hex");
-    sessions.set(token, { device: target === "tv" ? (devices[0] || null) : null, target, createdAt: Date.now() });
+    sessions.set(token, { device: target === "tv" ? (devices[0] || null) : null, target, audioGain, createdAt: Date.now() });
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ token, ingestUrl: `ws://127.0.0.1:${PORT}/ingest?token=${token}`, devices, selected: devices[0]?.name || null }));
   }
@@ -835,10 +850,14 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     lastMediaRequest = { method: req.method, transferMode: req.headers["transfermode.dlna.org"] || "", at: Date.now(), remux: true };
+    const gain = audioGainValue(directStreamConfig.audioGain);
+    const mediaArgs = gain > 100
+      ? ["-map", "0:v:0", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-af", audioFilter(gain)]
+      : ["-map", "0:v:0", "-map", "0:a?", "-c", "copy"];
     const args = [
       "-hide_banner", "-loglevel", "warning", "-ss", String(directStreamConfig.startTime),
       "-fflags", "+genpts+nobuffer", "-i", directStreamConfig.proxyUrl,
-      "-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero",
+      ...mediaArgs, "-avoid_negative_ts", "make_zero",
       "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxdelay", "0", "-muxpreload", "0", "pipe:1"
     ];
     const ffmpeg = spawn(ffmpegPath, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });

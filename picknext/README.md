@@ -19,6 +19,7 @@ Proyecto independiente para controlar video y audio disponible en páginas web.
 - Reconoce películas por `/movie/{IMDbId}` y series por `/serial/{IMDbId}`; en TMDB también resuelve automáticamente el ID numérico al código IMDb.
 - Abre esas fuentes dentro de una pestaña propia de PickNext, con pantalla completa y guardado de progreso.
 - El reproductor de catálogo incluye **Ver en Samsung TV**: captura el video activo, genera HLS H.264/AAC con buffer local y selecciona automáticamente el televisor Samsung detectado por DLNA.
+- El selector de transmisión incluye **Volumen de envío** entre 100% y 250%; recuerda el último valor y amplifica el audio antes de enviarlo a Samsung TV, Chromecast o AirPlay.
 - Usa el código IMDb como identidad única: elimina duplicados de sesiones, historial y Mi lista, conservando episodios distintos de una serie.
 - Sólo detecta contenido multimedia cuando la página o su URL contienen un código IMDb `tt…`; selecciona el video principal por tamaño, duración, reproducción y avance, e ignora clips cortos.
 - En cualquier web compatible, el popup ofrece accesos directos a la ficha correspondiente de IMDb y TMDB.

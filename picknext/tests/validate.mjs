@@ -14,7 +14,7 @@ const bridge = await readFile(resolve(root, "cast-bridge", "server.mjs"), "utf8"
 
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.name, "PickNext");
-assert.equal(manifest.version, "3.1.1");
+assert.equal(manifest.version, "3.2.0");
 assert.match(background, /episodeNumber == null \? item\.imdbId\.toLowerCase\(\)/);
 assert.match(content, /Number\(rawEpisodeNumber\) > 0/);
 assert.ok(manifest.content_scripts[0].all_frames);
@@ -51,7 +51,7 @@ assert.match(player, /watchOfferCard/);
 assert.match(popup, /activePage/);
 assert.match(popup, /allowedSites/);
 assert.match(popup, /Protección activa en este sitio/);
-assert.match(bridge, /version: "2\.1\.0"/);
+assert.match(bridge, /version: "2\.2\.0"/);
 assert.match(bridge, /if \(!upstream\.ok\)/);
 assert.match(bridge, /cachedDevice/);
 assert.match(player, /retry-cast/);
@@ -68,6 +68,10 @@ assert.match(bridge, /DISCOVERY_TTL/);
 assert.match(bridge, /api\/volume/);
 assert.match(bridge, /renderingSoap/);
 assert.match(player, /cast-volume-control/);
+assert.match(player, /picknext-cast-audio-gain/);
+assert.match(player, /audioGain: castAudioGain/);
+assert.match(bridge, /audioFilter/);
+assert.match(bridge, /alimiter=limit=0\.98/);
 assert.match(background, /cast-devices/);
 assert.match(player, /cast-popover/);
 assert.match(background, /get-playback-options/);

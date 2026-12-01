@@ -60,10 +60,9 @@ button { border: 1px solid #293044; border-radius: 11px; padding: 10px 14px; bac
 .cast-device-copy small { color:#768091;font-size:8px; }
 .cast-device-state { color:#6f7887;font-size:8px; }
 .stop-cast { width:100%;margin-top:8px;padding:8px;border-color:#ff536b55;background:#241016;color:#ff8797;font-size:9px; }
-.cast-volume-control { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;margin-top:9px;padding:8px 9px;border:1px solid #242b38;border-radius:10px;background:#10141d;color:#aab2bf;font-size:9px; }
-.cast-volume-control[hidden] { display:none; }
+.cast-volume-control { display:grid;grid-template-columns:auto minmax(90px,1fr) 38px;align-items:center;gap:9px;margin-top:9px;padding:9px 10px;border:1px solid #2b3240;border-radius:11px;background:linear-gradient(135deg,#111722,#0d1119);color:#c7ced9;font-size:9px; }
 .cast-volume-control input { min-width:0;accent-color:#ff314d; }
-.cast-volume-control output { width:29px;text-align:right;color:#fff;font-variant-numeric:tabular-nums; }
+.cast-volume-control output { width:38px;text-align:right;color:#fff;font-size:10px;font-weight:750;font-variant-numeric:tabular-nums; }
 #stage { display: grid; place-items: center; min-height: 65vh; margin: 18px 0 14px; overflow: hidden; border: 1px solid #1c2230; border-radius: 20px; background: #000; box-shadow: 0 30px 90px rgba(0,0,0,.45); }
 #stage.waiting { position: relative; background: radial-gradient(circle at center,#221014,#050505 62%); }
 #stage.waiting::after { content: attr(data-waiting-label); position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 12px 18px; border-radius: 999px; background: #ffffff12; color: #f1f1f1; font-size: 14px; font-weight: 600; letter-spacing: .01em; animation: pulse 1.4s ease-in-out infinite; }
